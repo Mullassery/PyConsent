@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Mullassery/PyConsent/schema/consent.v1.schema.json",
+  "title": "consent.v1",
+  "description": "One subject's consent state as the CMP last decided it. Purposes absent from the record are not collected, which is not permission. Cross-field rules (withdrawn requires withdrawn_at, effective_at >= collected_at, expires_at > effective_at) are enforced by validators, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "consent_id",
+    "subject_id",
+    "source",
+    "policy_version",
+    "consent_revision",
+    "status",
+    "purposes",
+    "collected_at",
+    "effective_at"
+  ],
+  "properties": {
+    "schema": {
+      "const": "consent.v1"
+    },
+    "consent_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$"
+    },
+    "subject_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "consent_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "jurisdiction": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+    },
+    "jurisdiction_policy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "status": {
+      "enum": [
+        "active",
+        "withdrawn",
+        "expired",
+        "invalidated"
+      ]
+    },
+    "purposes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "essential",
+          "analytics",
+          "personalization",
+          "advertising",
+          "sale_sharing",
+          "marketing_email",
+          "marketing_calls",
+          "transactional"
+        ]
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "enum": [
+              "granted",
+              "denied",
+              "not_collected"
+            ]
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "vendors": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "enum": [
+              "granted",
+              "denied",
+              "not_collected"
+            ]
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "effective_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "withdrawn_at": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proof_reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "collection_context": {
+      "enum": [
+        "web",
+        "app",
+        "form",
+        "call_centre",
+        "in_store",
+        "email",
+        "api",
+        "other"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "withdrawn"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "withdrawn_at"
+        ]
+      }
+    }
+  ]
+}
