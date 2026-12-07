@@ -9,13 +9,19 @@ description = "Shared consent contract for the Mullassery MarTech stack: canonic
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
-authors = [{ name = "Mullassery" }]
+authors = [{ name = "Georgi Mammen Mullassery" }]
 dependencies = []
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: Apache Software License",
     "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
 ]
+keywords = ["consent", "privacy", "cmp", "gdpr", "martech"]
+
+[project.urls]
+Homepage = "https://github.com/Mullassery/PyConsent"
+Issues = "https://github.com/Mullassery/PyConsent/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "jsonschema>=4"]
