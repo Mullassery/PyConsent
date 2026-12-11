@@ -159,7 +159,7 @@ holds a raw identifier. Keep the hashing key in your secret manager.
 
 [`vectors/evaluate.v1.json`](src/pyconsent/vectors/evaluate.v1.json) has 31 cases. Each
 holds a full record, a policy, the request and the expected outcome and reason. The Rust
-evaluators in PyTagShield, PyCustomerHub and PyReverseETL copy this file and must pass
+evaluators in PyTagShield, PyCustomerHub, PyReverseETL and PyOutreach copy this file and must pass
 every case. `pyconsent vectors --path` prints where it is installed. Regenerate it with
 `python tools/gen_vectors.py`; a test fails if it is out of date.
 
@@ -181,6 +181,7 @@ pyconsent vectors --path
 | PyTagShield | Enforces per event before routing |
 | PyCustomerHub | Keeps per-profile consent history; enforces at activation; propagates withdrawal |
 | PyReverseETL | Re-checks consent per record immediately before export |
+| PyOutreach | Takes signed consent events; re-checks before every email, push, SMS and WhatsApp message |
 | Voxora-Studio | Re-checks before every dial |
 | Squid-CRM | Shows consent; never decides it |
 | PyTagManager | Audits tags against consent requirements |
