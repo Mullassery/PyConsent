@@ -1,8 +1,10 @@
+import threading
+
 import pytest
 
 from pyconsent import ConsentLedger, SqliteStore, evaluate, parse_event, parse_record
 from pyconsent.evaluate import ALLOW, DENY, REQUIRE_REVALIDATION
-from pyconsent.ledger import APPLIED, DUPLICATE, GAP, NO_BASE, STALE
+from pyconsent.ledger import APPLIED, DUPLICATE, GAP, NO_BASE, STALE, WITHDRAWN
 
 from .conftest import NOW
 
@@ -194,3 +196,52 @@ def test_concurrent_events_converge_on_the_newest_revision(raw):
     # Whatever order they arrived in, no older event overwrote a newer one.
     record = ledger.record("sub_1")
     assert record is None or record.consent_revision <= 44
+
+
+def test_a_second_process_cannot_overwrite_a_newer_withdrawal(raw, tmp_path):
+    """Two ledgers on one file, as in two processes. The older update is
+    paused after reading; the withdrawal must wait for it, not be lost."""
+    path = str(tmp_path / "ledger.db")
+    ConsentLedger(SqliteStore(path)).apply(created(raw))
+    first = raw["consent_revision"]
+    has_read, withdrawal_started = threading.Event(), threading.Event()
+
+    class Slow(SqliteStore):
+        def get(self, subject_id):
+            state = super().get(subject_id)
+            has_read.set()
+            withdrawal_started.wait(5)
+            # Long enough for an unguarded withdrawal to be written.
+            withdrawal_done.wait(0.5)
+            return state
+
+    withdrawal_done = threading.Event()
+    slow, fast = ConsentLedger(Slow(path)), ConsentLedger(SqliteStore(path))
+    update = event(
+        "consent.updated", first + 1, "e-update", changes={"purposes": {"analytics": "granted"}}
+    )
+    older = threading.Thread(target=slow.apply, args=(update,))
+    older.start()
+    assert has_read.wait(5)
+    withdrawal_started.set()
+    fast.apply(event("consent.withdrawn", first + 2, "e-withdraw"))
+    withdrawal_done.set()
+    older.join(10)
+
+    ledger = ConsentLedger(SqliteStore(path))
+    assert ledger.latest_revision("sub_1") == first + 2
+    assert ledger.record("sub_1").status == WITHDRAWN
+
+
+def test_a_failed_apply_leaves_nothing_behind(raw, tmp_path):
+    class Broken(SqliteStore):
+        def mark_seen(self, event_id):
+            raise OSError("disk full")
+
+    path = str(tmp_path / "ledger.db")
+    broken = ConsentLedger(Broken(path))
+    with pytest.raises(OSError, match="disk full"):
+        broken.apply(created(raw))
+    assert broken.record(raw["subject_id"]) is None
+    # The lock is released, and the same event can be applied again.
+    assert ConsentLedger(SqliteStore(path)).apply(created(raw)).applied
