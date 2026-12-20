@@ -22,6 +22,8 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -63,6 +65,14 @@ class ApplyResult:
 
 
 class LedgerStore(Protocol):
+    """Where the ledger keeps its state.
+
+    A store that several processes can write to must also have a
+    ``transaction()`` context manager that keeps other writers out from entry
+    to exit. :meth:`ConsentLedger.apply` reads, decides and writes inside it;
+    without one, an older event could overwrite a newer withdrawal.
+    """
+
     def get(self, subject_id: str) -> tuple[ConsentRecord | None, int, bool]: ...
     def put(
         self, subject_id: str, record: ConsentRecord | None, latest: int, needs_reconciliation: bool
@@ -96,19 +106,38 @@ class SqliteStore:
 
     def __init__(self, path: str, taxonomy: Taxonomy = DEFAULT_TAXONOMY) -> None:
         self._taxonomy = taxonomy
-        self._conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(
+            path, timeout=30, check_same_thread=False, isolation_level=None
+        )
         self._conn.execute(
             "CREATE TABLE IF NOT EXISTS consent_state (subject_id TEXT PRIMARY KEY,"
             " record TEXT, latest_revision INTEGER NOT NULL, needs_reconciliation INTEGER NOT NULL)"
         )
         self._conn.execute("CREATE TABLE IF NOT EXISTS consent_events (event_id TEXT PRIMARY KEY)")
 
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        """Keep every other writer, in this process or another, out until done."""
+        with self._lock:
+            # IMMEDIATE takes the write lock before the first read, so what is
+            # read here cannot change before it is written back.
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                self._conn.execute("COMMIT")
+            except BaseException:
+                if self._conn.in_transaction:
+                    self._conn.execute("ROLLBACK")
+                raise
+
     def get(self, subject_id: str) -> tuple[ConsentRecord | None, int, bool]:
-        row = self._conn.execute(
-            "SELECT record, latest_revision, needs_reconciliation FROM consent_state"
-            " WHERE subject_id = ?",
-            (subject_id,),
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT record, latest_revision, needs_reconciliation FROM consent_state"
+                " WHERE subject_id = ?",
+                (subject_id,),
+            ).fetchone()
         if row is None:
             return None, 0, False
         record = parse_record(json.loads(row[0]), self._taxonomy) if row[0] else None
@@ -159,8 +188,12 @@ class ConsentLedger:
     def needs_reconciliation(self, subject_id: str) -> bool:
         return self._store.get(subject_id)[2]
 
+    def _transaction(self) -> AbstractContextManager[None]:
+        begin = getattr(self._store, "transaction", None)
+        return begin() if begin is not None else nullcontext()
+
     def apply(self, event: ConsentEvent) -> ApplyResult:
-        with self._lock:
+        with self._lock, self._transaction():
             subject = event.subject_id
             if self._store.seen(event.event_id):
                 return ApplyResult(DUPLICATE, subject, self._store.get(subject)[1])

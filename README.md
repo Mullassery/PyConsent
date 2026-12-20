@@ -120,6 +120,8 @@ allowed for advertising to Meta.
 - A withdrawal always takes effect at once, even across a gap.
 
 `MemoryStore` and `SqliteStore` are included; implement `LedgerStore` for anything else.
+Several processes can share one `SqliteStore` file. If yours can be shared too, give it a
+`transaction()` context manager that keeps other writers out.
 
 Senders sign events with HMAC-SHA256:
 
