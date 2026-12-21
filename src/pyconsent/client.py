@@ -2,7 +2,8 @@
 
 Resolution order:
 
-1. the ledger's record, when it holds one and needs no reconciliation;
+1. the ledger's record, when it holds one that needs no reconciliation and
+   is not older than the policy's ``max_record_age``;
 2. otherwise a fetch from the CMP, which is written back to the ledger only
    when it is not older than what the ledger has seen;
 3. if the CMP is unavailable, the ledger's record if any (still subject to the
@@ -40,10 +41,26 @@ class ConsentClient:
         self._clock = clock
         self._fetched_at: dict[str, datetime] = {}
 
+    def _stale(self, subject_id: str) -> bool:
+        """True when the held record is older than ``policy.max_record_age``.
+
+        Such a record would only ever evaluate to ``stale_cache``, so it must
+        be fetched again rather than served from the ledger.
+        """
+        max_age = self.policy.max_record_age
+        if max_age is None:
+            return False
+        fetched_at = self._fetched_at.get(subject_id)
+        return fetched_at is None or self._clock() - fetched_at > max_age
+
     def resolve(self, subject_id: str) -> tuple[ConsentRecord | None, datetime | None, bool]:
         """Return ``(record, fetched_at, cmp_unavailable)`` for the subject."""
         held = self.ledger.record(subject_id)
-        if held is not None and not self.ledger.needs_reconciliation(subject_id):
+        if (
+            held is not None
+            and not self.ledger.needs_reconciliation(subject_id)
+            and not self._stale(subject_id)
+        ):
             return held, self._fetched_at.get(subject_id), False
         try:
             fetched = self.cmp.fetch(subject_id)
