@@ -1,5 +1,19 @@
 # pyconsent
 
+<!-- badges:start -->
+[![PyPI Version](https://img.shields.io/pypi/v/pyconsent?logo=pypi&logoColor=white)](https://pypi.org/project/pyconsent/)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/pyconsent?label=downloads%2Fmonth&logo=pypi&logoColor=white)](https://pypistats.org/packages/pyconsent)
+[![Python Versions](https://img.shields.io/badge/python-3.9%2B-blue?logo=python&logoColor=white)](https://pypi.org/project/pyconsent/)
+[![License](https://img.shields.io/github/license/Mullassery/PyConsent)](https://github.com/Mullassery/PyConsent/blob/main/LICENSE)
+
+[![CI](https://github.com/Mullassery/PyConsent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mullassery/PyConsent/actions/workflows/ci.yml)
+
+[![GitHub Stars](https://img.shields.io/github/stars/Mullassery/PyConsent?style=social)](https://github.com/Mullassery/PyConsent/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/Mullassery/PyConsent?style=social)](https://github.com/Mullassery/PyConsent/forks)
+[![Last Commit](https://img.shields.io/github/last-commit/Mullassery/PyConsent)](https://github.com/Mullassery/PyConsent/commits/main)
+[![Open Issues](https://img.shields.io/github/issues/Mullassery/PyConsent)](https://github.com/Mullassery/PyConsent/issues)
+<!-- badges:end -->
+
 The shared consent contract for the Mullassery MarTech stack. It gives every repo one
 consent record shape, one strict validator, one way to apply consent change events, and
 one `evaluate()` that answers the same question the same way everywhere.
