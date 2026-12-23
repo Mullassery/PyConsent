@@ -29,6 +29,19 @@ pip install -e ".[dev]"
 pytest
 ```
 
+## What is tested
+
+**Well**: automated tests run the real code, including failures, against the real database or service it needs. **Partly**: only some paths are tested, or a local stand-in replaces the outside service. **No**: no automated test runs it. Try anything not marked **Well** with your own setup before you rely on it.
+
+| Area | Tested | How | Not tested |
+|---|---|---|---|
+| Records, validation and the shared decision rules | **Well** | 61 tests and shared examples, which PyTagShield and PyOutreach also pass | No known gap |
+| Order of changes, repeats, late events | **Well** | Random histories compared with PyOutreach's own record | No known gap |
+| Signed change events | **Well** | Real signatures, checked by PyOutreach | No known gap |
+| Consent platforms (CMPs) | **No** | No test | It ships no connection to one: you send the records |
+
+Last checked: 2026-12-23.
+
 ## The record: `consent.v1`
 
 ```json
