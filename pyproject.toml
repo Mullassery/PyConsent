@@ -20,6 +20,7 @@ classifiers = [
 keywords = ["consent", "privacy", "cmp", "gdpr", "martech"]
 
 [project.urls]
+Repository = "https://github.com/Mullassery/PyConsent"
 Homepage = "https://github.com/Mullassery/PyConsent"
 Issues = "https://github.com/Mullassery/PyConsent/issues"
 
