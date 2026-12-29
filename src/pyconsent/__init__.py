@@ -33,7 +33,7 @@ from .ledger import ApplyResult, ConsentLedger, MemoryStore, SqliteStore
 from .record import ConsentRecord, parse_record
 from .taxonomy import DEFAULT_TAXONOMY, Taxonomy
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "ALLOW",
