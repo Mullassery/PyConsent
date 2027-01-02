@@ -72,6 +72,18 @@ def test_cmp_down_with_an_old_cached_record_needs_revalidation(raw):
     assert consent.evaluate("sub_1", "analytics", "ga4").outcome == REQUIRE_REVALIDATION
 
 
+def test_an_old_cached_record_is_fetched_again(raw):
+    cmp, consent = client(raw, max_record_age=timedelta(minutes=5))
+    assert consent.evaluate("sub_1", "analytics", "ga4").outcome == ALLOW
+    consent._clock = lambda: NOW + timedelta(hours=1)
+    decision = consent.evaluate("sub_1", "analytics", "ga4")
+    assert decision.outcome == ALLOW, decision.reason
+    assert cmp.calls == 2
+    # Fresh again: served from the ledger until it ages out once more.
+    assert consent.evaluate("sub_1", "analytics", "ga4").outcome == ALLOW
+    assert cmp.calls == 2
+
+
 def test_purpose_and_vendor_are_checked_per_destination(raw):
     _, consent = client(raw)
     assert consent.evaluate("sub_1", "analytics", "ga4").outcome == ALLOW
